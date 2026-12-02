@@ -1,4 +1,5 @@
 import os, threading
+import asyncio
 from flask import Flask, send_file
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -26,6 +27,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 def run_bot():
+        asyncio.set_event_loop(asyncio.new_event_loop())
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     print("Bot running...")

@@ -27,13 +27,14 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 def run_bot():
-    asyncio.set_event_loop(asyncio.new_event_loop())
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     print("Bot running...")
     app.run_polling()
 
-if __name__ == "__main__":
-    threading.Thread(target=run_bot, daemon=True).start()
+def run_flask():
     port = int(os.environ.get("PORT", 10000))
     app_flask.run(host="0.0.0.0", port=port)
+if __name__ == "__main__":
+    threading.Thread(target=run_flask, daemon=True).start()
+    run_bot()

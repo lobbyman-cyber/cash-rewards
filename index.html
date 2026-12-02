@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Cash Rewards</title>
+<style>body{background:#0f172a;color:white;font-family:sans-serif;text-align:center;padding:15px}.balance{background:#1e293b;padding:20px;border-radius:15px;font-size:28px}button{background:#22c55e;color:white;border:none;padding:15px;width:100%;border-radius:10px;font-size:18px;margin:8px 0}.task{background:#1e293b;padding:12px;border-radius:10px;margin:8px 0;text-align:left}</style>
+</head><body>
+<h2>💰 Cash Rewards</h2>
+<div class="balance">Balance: ₦<span id="bal">0</span></div>
+<p>Ads Today: <span id="ads">0</span>/30 | Invites: <span id="inv">0</span>/10</p>
+<div id="home">
+<button onclick="watchAd()">▶️ Watch Ad - Earn ₦3</button>
+<button onclick="show('tasks')">📋 Tasks</button>
+<button onclick="show('invite')">👥 Invite - Earn ₦1,000</button>
+<button onclick="show('leader')">🏆 Leaderboard</button>
+<button onclick="show('wallet')">💸 Wallet</button>
+</div>
+<div id="tasks" style="display:none">
+<div class="task">✅ Daily Check-in - ₦20 <button onclick="claim(20)">Claim</button></div>
+<div class="task">📢 Follow Channel - ₦50 <button onclick="claim(50)">Claim</button></div>
+<div class="task">👥 Join Group - ₦50 <button onclick="claim(50)">Claim</button></div>
+<button onclick="show('home')">⬅ Back</button></div>
+<div id="invite" style="display:none">
+<p>Invite 10 friends wey watch 5 ads each, get ₦1,000!</p>
+<p id="link" style="background:#1e293b;padding:10px;word-break:break-all"></p>
+<button onclick="copyLink()">Copy Invite Link</button>
+<button onclick="show('home')">⬅ Back</button></div>
+<div id="leader" style="display:none"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div><button onclick="show('home')">⬅ Back</button></div>
+<div id="wallet" style="display:none"><p>Min Withdraw: ₦2,000 - Friday Only</p><input id="opay" placeholder="OPay Number" style="padding:12px;width:90%"><button onclick="withdraw()">Request Withdraw</button><button onclick="show('home')">⬅ Back</button></div>
+<script>
+let bal=parseInt(localStorage.getItem('bal')||'0'); let ads=parseInt(localStorage.getItem('ads')||'0');
+let tg=window.Telegram.WebApp; tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
+document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
+document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
+function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block';}
+function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
+function claim(a){bal+=a;save();alert('You got ₦'+a);}
+function watchAd(){if(ads>=30) return alert('You don reach 30 ads today!'); alert('Watching Ad... wait 15 secs'); setTimeout(()=>{ads++;bal+=3;save();alert('Done! +₦3');},15000);}
+function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
+function withdraw(){if(bal<2000) return alert('You need ₦2,000. Balance: ₦'+bal);alert('Withdraw request sent for ₦'+bal+' to '+document.getElementById('opay').value);}
+</script></body></html>

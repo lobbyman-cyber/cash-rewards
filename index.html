@@ -33,7 +33,7 @@ let ads=parseInt(localStorage.getItem('ads')||'0');
 let today=new Date().toDateString();
 let lastDate=localStorage.getItem('adsDate');
 if(lastDate!==today){ ads=0; localStorage.setItem('ads','0'); localStorage.setItem('adsDate',today); }
-let tg=window.Telegram.WebApp; tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
+let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block';}
@@ -42,10 +42,14 @@ function claim(a){bal+=a;save();alert('You got ₦'+a);}
 function watchAd(){
   if(ads>=30) return alert('You don reach 30 ads today!');
   if(typeof show_12413177 === 'undefined') return alert('Ad still loading, try again in 5 secs!');
-  show_12413177().then(() => {
-    ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!');
+  show_12413177({ ymid: String(userId) }).then((result) => {
+    if(result?.reward_event_type === 'valued'){
+      ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!');
+    } else {
+      alert('You close ad early, no reward. Watch am finish!');
+    }
   }).catch(() => {
-    alert('You no watch ad finish, no reward. Try again!');
+    alert('Ad failed to load. Try again!');
   });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}

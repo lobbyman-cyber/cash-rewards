@@ -1,6 +1,8 @@
 import os, threading
 import asyncio
-import requests
+import json
+import urllib.request
+import urllib.parse
 from flask import Flask, send_file, request, jsonify
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -17,9 +19,9 @@ def home():
 # ===== REAL JOIN CHECK =====
 def check_member(channel, user_id):
     try:
-        url = f"https://api.telegram.org/bot{TOKEN}/getChatMember"
-        r = requests.get(url, params={"chat_id": channel, "user_id": user_id}, timeout=10)
-        data = r.json()
+        url = f"https://api.telegram.org/bot{TOKEN}/getChatMember?chat_id={urllib.parse.quote(channel)}&user_id={user_id}"
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            data = json.loads(resp.read().decode())
         if not data.get("ok"):
             return False
         status = data["result"]["status"]

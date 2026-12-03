@@ -28,12 +28,16 @@
 <div id="leader" style="display:none"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div><button onclick="show('home')">⬅ Back</button></div>
 <div id="wallet" style="display:none"><p>Min Withdraw: ₦2,000 - Friday Only</p><input id="opay" placeholder="OPay Number" style="padding:12px;width:90%"><button onclick="withdraw()">Request Withdraw</button><button onclick="show('home')">⬅ Back</button></div>
 <script>
-let bal=parseInt(localStorage.getItem('bal')||'0'); let ads=parseInt(localStorage.getItem('ads')||'0');
+let bal=parseInt(localStorage.getItem('bal')||'0');
+let ads=parseInt(localStorage.getItem('ads')||'0');
+let today=new Date().toDateString();
+let lastDate=localStorage.getItem('adsDate');
+if(lastDate!==today){ ads=0; localStorage.setItem('ads','0'); localStorage.setItem('adsDate',today); }
 let tg=window.Telegram.WebApp; tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block';}
-function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
+function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
 function claim(a){bal+=a;save();alert('You got ₦'+a);}
 function watchAd(){
   if(ads>=30) return alert('You don reach 30 ads today!');

@@ -47,7 +47,6 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 .gate-card{background:white;margin:16px;border-radius:20px;padding:22px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 </style>
 </head><body>
-
 <div id="gate">
 <div class="top"><h2>💰 Cash Rewards</h2><div class="avatar">👤</div></div>
 <div class="gate-card">
@@ -59,10 +58,8 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <p id="gateMsg" style="color:#f59e0b;font-size:13px"></p>
 </div>
 </div>
-
 <div id="mainApp" class="hidden">
 <div class="top"><div><h2>Cash Rewards</h2><span>Welcome back 👋</span></div><div class="avatar">👤</div></div>
-
 <div class="balance-card">
 <small>Total Balance</small>
 <div class="amount">₦<span id="bal">0</span></div>
@@ -71,13 +68,11 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <button class="btn-dark" onclick="show('invite')">👥 Invite & Earn</button>
 </div>
 </div>
-
 <div class="stats">
 <div class="stat"><b><span id="ads">0</span>/30</b><span>Ads Today</span></div>
 <div class="stat"><b><span id="inv">0</span>/10</b><span>Invites</span></div>
 <div class="stat"><b>₦2,000</b><span>Min Withdraw</span></div>
 </div>
-
 <div id="home" class="section">
 <h3>Ways to Earn</h3>
 <div class="grid">
@@ -88,7 +83,6 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div class="card" onclick="show('wallet')"><div class="icon">💳</div><b>Wallet</b><span>Withdraw Cash</span></div>
 </div>
 </div>
-
 <div id="tasks" style="display:none" class="section">
 <div class="white-box"><h3>Tasks</h3>
 <div class="task"><b>✅ Daily Check-in - ₦20</b><br><small>Resets every 24hrs</small><br><button class="primary" id="dailyBtn" onclick="claimDaily()">Claim ₦20</button></div>
@@ -97,7 +91,6 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <span id="buyBtnWrap"><button class="primary" onclick="claimOnce('buypurchase',50)">Claim ₦50</button></span></div>
 <div class="task"><b>👥 Join Group - ₦50</b><br><small>Do once, locked forever</small><br><span id="groupBtnWrap"><button class="primary" onclick="claimOnce('joingroup',50)">Claim ₦50</button></span></div>
 <button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
-
 <div id="invite" style="display:none" class="section">
 <div class="white-box">
 <h3>Invite & Earn</h3>
@@ -118,11 +111,9 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <button class="secondary" onclick="show('home')">⬅ Back</button>
 </div>
 </div>
-
 <div id="leader" style="display:none" class="section">
 <div class="white-box"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div>
 <button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
-
 <div id="wallet" style="display:none" class="section">
 <div class="white-box"><h3>Wallet / Withdraw</h3><p style="font-size:13px;color:#6b7280">Min Withdraw: ₦2,000 - Friday Only</p>
 <label>Withdraw Method</label>
@@ -160,7 +151,6 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <button class="primary" onclick="withdraw()">Request Withdraw</button>
 <p id="wMsg" style="color:#f59e0b;font-size:13px"></p>
 <button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
-
 <div class="bottom-nav" id="bottomNav">
 <div class="nav-item active" onclick="show('home')"><div>🏠</div>Home</div>
 <div class="nav-item" onclick="show('tasks')"><div>📋</div>Tasks</div>
@@ -169,7 +159,6 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div class="nav-item" onclick="show('leader')"><div>🏆</div>More</div>
 </div>
 </div>
-
 <script>
 let bal=parseInt(localStorage.getItem('bal')||'0');
 let ads=parseInt(localStorage.getItem('ads')||'0');
@@ -228,11 +217,9 @@ function watchAd(){
   }).catch(() => { alert('Ad failed to load. Try again!'); });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
-// ===== INVITE SYSTEM - LIST + 5 ADS PER REFERRAL + HIDDEN CLAIM BUTTON =====
 let verifiedInvites = 0;
 let inviteBonusClaimed = localStorage.getItem('inviteBonusClaimed') === '1';
 async function refreshInvites(){
-  document.getElementById('invMsg').innerText = 'Checking invites... Please wait...';
   try{
     const res = await fetch('/api/my-invites', {method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({ user_id: userId })});
     const data = await res.json();
@@ -293,4 +280,4 @@ function withdraw(){
   alert('Withdraw request sent for ₦'+amt);
 }
 showWFields();
-</s
+</script></body></html>

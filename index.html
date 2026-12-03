@@ -99,11 +99,25 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
 
 <div id="invite" style="display:none" class="section">
-<div class="white-box"><h3>Invite & Earn ₦1,000</h3>
-<p style="font-size:14px;color:#4b5563">Invite 10 friends who watch 5 ads each, get ₦1,000!</p>
+<div class="white-box">
+<h3>Invite & Earn</h3>
+<p style="font-size:14px;color:#4b5563">Earn <b>₦100</b> for each friend who joins and watches 5 ads.</p>
+<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:14px;text-align:center;margin:12px 0">
+<div style="font-size:13px;color:#065f46">Qualified Invites</div>
+<div style="font-size:28px;font-weight:800"><span id="invCount">0</span> / 10</div>
+<div style="font-size:13px">Earned from invites: <b>₦<span id="invEarned">0</span></b></div>
+<div style="background:#e5e7eb;height:10px;border-radius:10px;margin:10px 0;overflow:hidden"><div id="invBar" style="background:#0d9488;height:10px;width:0%"></div></div>
+<button class="primary hidden" id="claimBonusBtn" onclick="claimInviteBonus()">Claim ₦1,000 Bonus</button>
+<p id="invMsg" style="font-size:13px;color:#059669"></p>
+</div>
 <p id="link" style="background:#f3f4f6;padding:12px;word-break:break-all;border-radius:10px;font-size:13px"></p>
 <button class="primary" onclick="copyLink()">Copy Invite Link</button>
-<button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
+<button class="secondary" onclick="refreshInvites()">🔄 Refresh Invites</button>
+<h4 style="margin-top:18px">Your Referrals</h4>
+<div id="referralList" style="text-align:left"><p style="color:#6b7280;font-size:13px">No referrals yet. Share your link.</p></div>
+<button class="secondary" onclick="show('home')">⬅ Back</button>
+</div>
+</div>
 
 <div id="leader" style="display:none" class="section">
 <div class="white-box"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div>
@@ -166,6 +180,7 @@ let dailyDate=localStorage.getItem('dailyDate');
 let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
+let userName=tg.initDataUnsafe?.user?.first_name || 'User';
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 function updateGate(){
@@ -186,7 +201,7 @@ function updateTasksUI(){
   if(doneTasks['buypurchase']){ document.getElementById('buyBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
   if(doneTasks['joingroup']){ document.getElementById('groupBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
 }
-function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); window.scrollTo(0,0);}
+function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); if(id==='invite') refreshInvites(); window.scrollTo(0,0);}
 function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
 function claimDaily(){
   if(dailyDate===today) return alert('You have already claimed daily check-in today. Come back tomorrow.');
@@ -213,6 +228,44 @@ function watchAd(){
   }).catch(() => { alert('Ad failed to load. Try again!'); });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
+// ===== INVITE SYSTEM - LIST + 5 ADS PER REFERRAL + HIDDEN CLAIM BUTTON =====
+let verifiedInvites = 0;
+let inviteBonusClaimed = localStorage.getItem('inviteBonusClaimed') === '1';
+async function refreshInvites(){
+  document.getElementById('invMsg').innerText = 'Checking invites... Please wait...';
+  try{
+    const res = await fetch('/api/my-invites', {method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({ user_id: userId })});
+    const data = await res.json();
+    const referrals = data.referrals || [];
+    verifiedInvites = referrals.filter(r => r.ads_watched >= 5).length;
+    let earned = verifiedInvites * 100;
+    document.getElementById('invCount').innerText = verifiedInvites;
+    document.getElementById('inv').innerText = verifiedInvites;
+    document.getElementById('invEarned').innerText = earned;
+    document.getElementById('invBar').style.width = (verifiedInvites * 10) + '%';
+    const claimBtn = document.getElementById('claimBonusBtn');
+    if(inviteBonusClaimed){ claimBtn.classList.remove('hidden'); claimBtn.innerText = 'Bonus Claimed ✅'; claimBtn.disabled = true; }
+    else if(verifiedInvites >= 10){ claimBtn.classList.remove('hidden'); claimBtn.innerText = 'Claim ₦1,000 Bonus'; claimBtn.disabled = false; }
+    else { claimBtn.classList.add('hidden'); }
+    const listEl = document.getElementById('referralList');
+    if(referrals.length === 0){ listEl.innerHTML = '<p style="color:#6b7280;font-size:13px">No referrals yet. Share your link.</p>'; }
+    else {
+      listEl.innerHTML = referrals.map(r => {
+        let qualified = r.ads_watched >= 5;
+        let progress = Math.min(r.ads_watched, 5);
+        return `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${r.name || 'User'}</b><span style="font-size:12px;color:#6b7280">ID: ${r.telegram_id}</span></div><div style="font-size:13px;margin-top:6px">Ads: <b>${progress}/5</b> ${qualified ? '<span style="color:#059669;font-weight:700">✅ Qualified - ₦100 Paid</span>' : '<span style="color:#f59e0b">⏳ Not yet qualified</span>'}</div><div style="background:#e5e7eb;height:8px;border-radius:8px;margin-top:8px;overflow:hidden"><div style="background:${qualified ? '#059669' : '#0d9488'};height:8px;width:${progress * 20}%"></div></div></div>`;
+      }).join('');
+    }
+    document.getElementById('invMsg').innerText = 'Updated! You have ' + verifiedInvites + ' / 10 qualified invites.';
+  } catch(e){ document.getElementById('invMsg').innerText = 'Could not load invites. Check connection and try again.'; }
+}
+function claimInviteBonus(){
+  if(inviteBonusClaimed) return alert('You have already claimed the ₦1,000 bonus.');
+  if(verifiedInvites < 10) return alert('You need 10 qualified invites. You have ' + verifiedInvites + ' now.');
+  bal += 1000; inviteBonusClaimed = true; localStorage.setItem('inviteBonusClaimed','1'); save();
+  document.getElementById('claimBonusBtn').innerText = 'Bonus Claimed ✅'; document.getElementById('claimBonusBtn').disabled = true;
+  alert('Congratulations! You claimed ₦1,000 bonus for 10 invites!');
+}
 function showWFields(){
   let m=document.getElementById('wMethod').value;
   document.getElementById('bankFields').classList.toggle('hidden', !(m==='opay'||m==='palmpay'||m==='moniepoint'||m==='bank'));
@@ -240,4 +293,4 @@ function withdraw(){
   alert('Withdraw request sent for ₦'+amt);
 }
 showWFields();
-</script></body></html>
+</s

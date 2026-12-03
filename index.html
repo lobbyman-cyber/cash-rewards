@@ -170,6 +170,17 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
+// ===== NEW: SAVE WHO INVITED WHO =====
+let referrerId = null;
+try{
+  referrerId = new URLSearchParams(window.location.search).get('startapp') || tg.initDataUnsafe?.start_param || null;
+  if(referrerId && String(referrerId).includes('_')) referrerId = referrerId.split('_')[0];
+  if(referrerId) referrerId = String(referrerId).replace(/[^0-9]/g,'');
+  if(referrerId === String(userId)) referrerId = null;
+  if(referrerId) fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:referrerId})});
+  else fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:null})});
+}catch(e){}
+let paidReferralIds = JSON.parse(localStorage.getItem('paidReferralIds')||'[]');
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 function updateGate(){
@@ -212,7 +223,7 @@ function watchAd(){
   if(ads>=30) return alert('You have reached 30 ads today!');
   if(typeof show_12413177 === 'undefined') return alert('Ad is still loading, try again in 5 secs!');
   show_12413177({ ymid: String(userId) }).then((result) => {
-    if(result?.reward_event_type === 'valued'){ ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!'); }
+    if(result?.reward_event_type === 'valued'){ ads++; bal+=3; save(); fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})}); alert('Done! +₦3 - You watched the ad!'); }
     else { alert('You closed the ad early, no reward. Please watch it to the end!'); }
   }).catch(() => { alert('Ad failed to load. Try again!'); });
 }
@@ -225,6 +236,15 @@ async function refreshInvites(){
     const data = await res.json();
     const referrals = data.referrals || [];
     verifiedInvites = referrals.filter(r => r.ads_watched >= 5).length;
+    // ===== AUTO-PAY ₦100 PER NEWLY QUALIFIED REFERRAL (once each) =====
+    let newlyPaid = 0;
+    referrals.forEach(r => {
+      if(r.ads_watched >= 5 && !paidReferralIds.includes(String(r.telegram_id))){
+        paidReferralIds.push(String(r.telegram_id));
+        bal += 100; newlyPaid++;
+      }
+    });
+    if(newlyPaid > 0){ localStorage.setItem('paidReferralIds', JSON.stringify(paidReferralIds)); save(); alert('🎉 +₦' + (newlyPaid*100) + ' - ' + newlyPaid + ' referral(s) reached 5 ads!'); }
     let earned = verifiedInvites * 100;
     document.getElementById('invCount').innerText = verifiedInvites;
     document.getElementById('inv').innerText = verifiedInvites;

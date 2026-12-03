@@ -64,7 +64,8 @@
 <option>OPay</option><option>PalmPay</option><option>Moniepoint</option>
 <option>Access Bank</option><option>GTBank</option><option>FirstBank</option>
 <option>UBA</option><option>Zenith Bank</option><option>Kuda MFB</option>
-<option>Union Bank</option><option>Fidelity Bank</option><option>Stanbic IBTC</option>
+<option>Union Bank</option><option>Fidelity Bank</option>
+<option>Stanbic IBTC</option>
 <option>Ecobank</option><option>Other Bank</option>
 </select>
 <label>Account Name</label>
@@ -112,19 +113,36 @@ let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUn
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 
-// GATE LOGIC
+// GATE LOGIC - REAL CHECK
 function updateGate(){
   if(hasJoined){ document.getElementById('gate').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); }
 }
-function verifyJoin(){
-  hasJoined=true; localStorage.setItem('hasJoined','1'); updateGate();
+async function verifyJoin(){
+  document.getElementById('gateMsg').innerText='Checking with Telegram... wait small...';
+  try{
+    const res = await fetch('/api/check-join', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user_id: userId })
+    });
+    const data = await res.json();
+    if(data.joined){
+      hasJoined=true; localStorage.setItem('hasJoined','1'); updateGate();
+      document.getElementById('gateMsg').innerText='';
+      alert('Verified! Welcome ✅');
+    } else {
+      document.getElementById('gateMsg').innerText='You never join @cashrewards_ng yet. Join first, then press Verify.';
+      alert('You never join @cashrewards_ng yet. Join first!');
+    }
+  } catch(e){
+    document.getElementById('gateMsg').innerText='Network error, try again.';
+    alert('Network error, try again.');
+  }
 }
 updateGate(); updateTasksUI();
 
 function updateTasksUI(){
-  // Daily - if claimed today, show Done for today only, resets tomorrow
   if(dailyDate===today){ document.getElementById('dailyBtn').outerHTML='<span class="done">Done ✅ Come back tomorrow</span>'; }
-  // One-time tasks - if done, show Done FOREVER
   if(doneTasks['buypurchase']){ document.getElementById('buyBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
   if(doneTasks['joingroup']){ document.getElementById('groupBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
 }
@@ -137,12 +155,19 @@ function claimDaily(){
   if(dailyDate===today) return alert('You don claim daily check-in today. Come back tomorrow.');
   bal+=20; dailyDate=today; localStorage.setItem('dailyDate',today); save(); updateTasksUI(); alert('You got ₦20 Daily Check-in!');
 }
-// ONE-TIME TASKS - FOREVER
-function claimOnce(id,amount){
+// ONE-TIME TASKS - FOREVER + REAL CHECK FOR BUYPURCHASE
+async function claimOnce(id,amount){
   if(doneTasks[id]) return alert('You don do this task before. E no go repeat forever.');
+  // Real check for buypurchase only
+  if(id==='buypurchase'){
+    try{
+      const res = await fetch('/api/check-join', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user_id: userId })});
+      const data = await res.json();
+      if(!data.joined_buy) return alert('You never join @buypurchase yet. Join first, then claim!');
+    } catch(e){ return alert('Network error, try again.'); }
+  }
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done forever!');
 }
-// OLD claim() kept for compatibility, but now routes to once logic
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
 
 // ===== MONETAG - UNTOUCHED, EXACTLY AS YOUR OLD CODE =====

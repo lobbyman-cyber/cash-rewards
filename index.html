@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src='//libtl.com/sdk.js' data-zone='12413177' data-sdk='show_12413177'></script>
 <title>Cash Rewards</title>
 <style>body{background:#0f172a;color:white;font-family:sans-serif;text-align:center;padding:15px}.balance{background:#1e293b;padding:20px;border-radius:15px;font-size:28px}button{background:#22c55e;color:white;border:none;padding:15px;width:100%;border-radius:10px;font-size:18px;margin:8px 0}.task{background:#1e293b;padding:12px;border-radius:10px;margin:8px 0;text-align:left}</style>
 </head><body>
@@ -34,7 +35,15 @@ document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?s
 function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block';}
 function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
 function claim(a){bal+=a;save();alert('You got ₦'+a);}
-function watchAd(){if(ads>=30) return alert('You don reach 30 ads today!'); alert('Watching Ad... wait 15 secs'); setTimeout(()=>{ads++;bal+=3;save();alert('Done! +₦3');},15000);}
+function watchAd(){
+  if(ads>=30) return alert('You don reach 30 ads today!');
+  if(typeof show_12413177 === 'undefined') return alert('Ad still loading, try again in 5 secs!');
+  show_12413177().then(() => {
+    ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!');
+  }).catch(() => {
+    alert('You no watch ad finish, no reward. Try again!');
+  });
+}
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
 function withdraw(){if(bal<2000) return alert('You need ₦2,000. Balance: ₦'+bal);alert('Withdraw request sent for ₦'+bal+' to '+document.getElementById('opay').value);}
 </script></body></html>

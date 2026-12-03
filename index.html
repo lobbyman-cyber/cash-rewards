@@ -3,51 +3,114 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12413177' data-sdk='show_12413177'></script>
 <title>Cash Rewards</title>
-<style>body{background:#0f172a;color:white;font-family:sans-serif;text-align:center;padding:15px}.balance{background:#1e293b;padding:20px;border-radius:15px;font-size:28px}button{background:#22c55e;color:white;border:none;padding:15px;width:100%;border-radius:10px;font-size:18px;margin:8px 0}.task{background:#1e293b;padding:12px;border-radius:10px;margin:8px 0;text-align:left}input,select{padding:12px;width:95%;margin:6px 0;border-radius:10px;border:none;background:#334155;color:white;font-size:15px}label{display:block;text-align:left;font-size:13px;color:#cbd5e1;margin-top:10px}.done{color:#22c55e;font-weight:bold}.hidden{display:none!important}</style>
+<style>
+*{box-sizing:border-box}
+body{background:#f2f4f7;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;padding:0;padding-bottom:90px}
+.top{padding:16px 16px 0;display:flex;justify-content:space-between;align-items:center}
+.top h2{margin:0;font-size:20px}
+.top span{font-size:12px;color:#6b7280}
+.avatar{width:38px;height:38px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:18px}
+.balance-card{background:linear-gradient(135deg,#0d9488,#14b8a6);color:white;margin:16px;border-radius:20px;padding:20px;box-shadow:0 10px 20px rgba(13,148,136,.25)}
+.balance-card small{opacity:.9;font-size:13px}
+.balance-card .amount{font-size:36px;font-weight:800;margin:4px 0 14px}
+.balance-row{display:flex;gap:10px}
+.balance-row button{flex:1;border:none;padding:12px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer}
+.btn-white{background:white;color:#0f766e}
+.btn-dark{background:#0f766e;color:white}
+.stats{display:flex;gap:10px;padding:0 16px}
+.stat{flex:1;background:white;border-radius:14px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat b{font-size:16px;display:block}
+.stat span{font-size:12px;color:#6b7280}
+.section{padding:16px}
+.section h3{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;border-radius:16px;padding:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer}
+.card .icon{font-size:26px;margin-bottom:8px}
+.card b{font-size:14px;display:block}
+.card span{font-size:12px;color:#6b7280}
+.card.full{grid-column:span 2;background:#ecfdf5;border:1px solid #a7f3d0}
+.white-box{background:white;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+button.primary{background:#0d9488;color:white;border:none;padding:14px;width:100%;border-radius:12px;font-size:16px;font-weight:700;margin:8px 0;cursor:pointer}
+button.secondary{background:#e5e7eb;color:#111827;border:none;padding:12px;width:100%;border-radius:12px;font-weight:600;margin:6px 0;cursor:pointer}
+button.blue{background:#3b82f6;color:white;border:none;padding:12px;width:100%;border-radius:12px;font-weight:700;margin:8px 0}
+.task{background:white;padding:14px;border-radius:14px;margin:10px 0;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.task b{font-size:14px}
+.task small{color:#6b7280}
+input,select{padding:13px;width:100%;margin:6px 0;border-radius:12px;border:1px solid #e5e7eb;background:#f9fafb;color:#111827;font-size:15px}
+label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151;margin-top:10px}
+.done{color:#059669;font-weight:bold}
+.hidden{display:none!important}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 0 16px;border-top:1px solid #e5e7eb;z-index:10}
+.nav-item{text-align:center;font-size:11px;color:#9ca3af;cursor:pointer;flex:1}
+.nav-item.active{color:#0d9488;font-weight:700}
+.nav-item div{font-size:22px}
+.gate-card{background:white;margin:16px;border-radius:20px;padding:22px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+</style>
 </head><body>
-<h2>💰 Cash Rewards</h2>
 
-<!-- ===== FORCE JOIN GATE - @cashrewards_ng ===== -->
 <div id="gate">
-<div class="balance" style="font-size:20px">🔒 Join To Unlock<br><span style="font-size:14px;color:#cbd5e1">You must join our channel first to earn</span></div>
-<a href="https://t.me/cashrewards_ng" target="_blank" style="text-decoration:none"><button style="background:#3b82f6">📢 Join @cashrewards_ng</button></a>
-<button onclick="verifyJoin()">✅ I Have Joined - Verify</button>
+<div class="top"><h2>💰 Cash Rewards</h2><div class="avatar">👤</div></div>
+<div class="gate-card">
+<div style="font-size:40px">🔒</div>
+<h3>Join To Unlock</h3>
+<p style="color:#6b7280;font-size:14px">You must join our channel first to earn</p>
+<a href="https://t.me/cashrewards_ng" target="_blank" style="text-decoration:none"><button class="blue">📢 Join @cashrewards_ng</button></a>
+<button class="primary" onclick="verifyJoin()">✅ I Have Joined - Verify</button>
 <p id="gateMsg" style="color:#f59e0b;font-size:13px"></p>
 </div>
+</div>
 
-<!-- ===== MAIN APP - HIDDEN UNTIL JOIN ===== -->
 <div id="mainApp" class="hidden">
-<div class="balance">Balance: ₦<span id="bal">0</span></div>
-<p>Ads Today: <span id="ads">0</span>/30 | Invites: <span id="inv">0</span>/10</p>
-<div id="home">
-<button onclick="watchAd()">▶️ Watch Ad - Earn ₦3</button>
-<button onclick="show('tasks')">📋 Tasks</button>
-<button onclick="show('invite')">👥 Invite - Earn ₦1,000</button>
-<button onclick="show('leader')">🏆 Leaderboard</button>
-<button onclick="show('wallet')">💸 Wallet</button>
+<div class="top"><div><h2>Cash Rewards</h2><span>Welcome back 👋</span></div><div class="avatar">👤</div></div>
+
+<div class="balance-card">
+<small>Total Balance</small>
+<div class="amount">₦<span id="bal">0</span></div>
+<div class="balance-row">
+<button class="btn-white" onclick="show('wallet')">💸 Withdraw</button>
+<button class="btn-dark" onclick="show('invite')">👥 Invite & Earn</button>
+</div>
 </div>
 
-<div id="tasks" style="display:none">
-<!-- DAILY CHECK-IN - REPEATS EVERY 24HRS -->
-<div class="task">✅ Daily Check-in - ₦20 <br><span style="font-size:12px;color:#94a3b8">Resets every 24hrs</span><br><button id="dailyBtn" onclick="claimDaily()">Claim ₦20</button></div>
-<!-- BUY PURCHASE - ONCE FOREVER -->
-<div class="task">📢 Subscribe to Buy Purchase - ₦50 <br><span style="font-size:12px;color:#94a3b8">Join @buypurchase - Do once, locked forever</span><br>
-<a href="https://t.me/buypurchase" target="_blank"><button style="background:#3b82f6;padding:10px">Join Channel</button></a>
-<span id="buyBtnWrap"><button onclick="claimOnce('buypurchase',50)">Claim ₦50</button></span>
+<div class="stats">
+<div class="stat"><b><span id="ads">0</span>/30</b><span>Ads Today</span></div>
+<div class="stat"><b><span id="inv">0</span>/10</b><span>Invites</span></div>
+<div class="stat"><b>₦2,000</b><span>Min Withdraw</span></div>
 </div>
-<!-- JOIN GROUP - ONCE FOREVER (keep your old one) -->
-<div class="task">👥 Join Group - ₦50 <br><span style="font-size:12px;color:#94a3b8">Do once, locked forever</span><br><span id="groupBtnWrap"><button onclick="claimOnce('joingroup',50)">Claim ₦50</button></span></div>
-<button onclick="show('home')">⬅ Back</button></div>
 
-<div id="invite" style="display:none">
-<p>Invite 10 friends wey watch 5 ads each, get ₦1,000!</p>
-<p id="link" style="background:#1e293b;padding:10px;word-break:break-all"></p>
-<button onclick="copyLink()">Copy Invite Link</button>
-<button onclick="show('home')">⬅ Back</button></div>
-<div id="leader" style="display:none"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div><button onclick="show('home')">⬅ Back</button></div>
+<div id="home" class="section">
+<h3>Ways to Earn</h3>
+<div class="grid">
+<div class="card full" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span></div>
+<div class="card" onclick="show('tasks')"><div class="icon">✅</div><b>Daily Tasks</b><span>Up to ₦120</span></div>
+<div class="card" onclick="show('invite')"><div class="icon">👥</div><b>Invite Friends</b><span>₦1,000 Bonus</span></div>
+<div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Earners</span></div>
+<div class="card" onclick="show('wallet')"><div class="icon">💳</div><b>Wallet</b><span>Withdraw Cash</span></div>
+</div>
+</div>
 
-<!-- ===== NEW WALLET / WITHDRAW ===== -->
-<div id="wallet" style="display:none"><p>Min Withdraw: ₦2,000 - Friday Only</p>
+<div id="tasks" style="display:none" class="section">
+<div class="white-box"><h3>Tasks</h3>
+<div class="task"><b>✅ Daily Check-in - ₦20</b><br><small>Resets every 24hrs</small><br><button class="primary" id="dailyBtn" onclick="claimDaily()">Claim ₦20</button></div>
+<div class="task"><b>📢 Subscribe to Buy Purchase - ₦50</b><br><small>Join @buypurchase - Do once, locked forever</small><br>
+<a href="https://t.me/buypurchase" target="_blank"><button class="blue">Join Channel</button></a>
+<span id="buyBtnWrap"><button class="primary" onclick="claimOnce('buypurchase',50)">Claim ₦50</button></span></div>
+<div class="task"><b>👥 Join Group - ₦50</b><br><small>Do once, locked forever</small><br><span id="groupBtnWrap"><button class="primary" onclick="claimOnce('joingroup',50)">Claim ₦50</button></span></div>
+<button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
+
+<div id="invite" style="display:none" class="section">
+<div class="white-box"><h3>Invite & Earn ₦1,000</h3>
+<p style="font-size:14px;color:#4b5563">Invite 10 friends who watch 5 ads each, get ₦1,000!</p>
+<p id="link" style="background:#f3f4f6;padding:12px;word-break:break-all;border-radius:10px;font-size:13px"></p>
+<button class="primary" onclick="copyLink()">Copy Invite Link</button>
+<button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
+
+<div id="leader" style="display:none" class="section">
+<div class="white-box"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div>
+<button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
+
+<div id="wallet" style="display:none" class="section">
+<div class="white-box"><h3>Wallet / Withdraw</h3><p style="font-size:13px;color:#6b7280">Min Withdraw: ₦2,000 - Friday Only</p>
 <label>Withdraw Method</label>
 <select id="wMethod" onchange="showWFields()">
 <option value="opay">OPay</option>
@@ -57,7 +120,6 @@
 <option value="airtime">Airtime</option>
 <option value="usdt">USDT - Outside Nigeria</option>
 </select>
-
 <div id="bankFields">
 <label>Select Bank / Wallet</label>
 <select id="bankName">
@@ -68,33 +130,30 @@
 <option>Stanbic IBTC</option>
 <option>Ecobank</option><option>Other Bank</option>
 </select>
-<label>Account Name</label>
-<input id="accName" placeholder="e.g. John Doe">
-<label>Account Number</label>
-<input id="accNum" placeholder="e.g. 8123456789" inputmode="numeric">
+<label>Account Name</label><input id="accName" placeholder="e.g. John Doe">
+<label>Account Number</label><input id="accNum" placeholder="e.g. 8123456789" inputmode="numeric">
 </div>
-
 <div id="airtimeFields" class="hidden">
-<label>Network</label>
-<select id="airNetwork"><option>MTN</option><option>Airtel</option><option>Glo</option><option>9mobile</option></select>
-<label>Phone Number</label>
-<input id="airPhone" placeholder="e.g. 08123456789">
+<label>Network</label><select id="airNetwork"><option>MTN</option><option>Airtel</option><option>Glo</option><option>9mobile</option></select>
+<label>Phone Number</label><input id="airPhone" placeholder="e.g. 08123456789">
 </div>
-
 <div id="usdtFields" class="hidden">
-<label>USDT Wallet Address</label>
-<input id="usdtAddr" placeholder="Paste your USDT wallet address">
-<label>Network</label>
-<select id="usdtNet"><option>TRC20 (Tron)</option><option>BEP20 (BSC)</option><option>ERC20 (Ethereum)</option></select>
-<label>Full Name</label>
-<input id="usdtName" placeholder="Your full name">
+<label>USDT Wallet Address</label><input id="usdtAddr" placeholder="Paste your USDT wallet address">
+<label>Network</label><select id="usdtNet"><option>TRC20 (Tron)</option><option>BEP20 (BSC)</option><option>ERC20 (Ethereum)</option></select>
+<label>Full Name</label><input id="usdtName" placeholder="Your full name">
 </div>
-
-<label>Amount (₦)</label>
-<input id="wAmount" placeholder="Min ₦2,000" inputmode="numeric">
-<button onclick="withdraw()">Request Withdraw</button>
+<label>Amount (₦)</label><input id="wAmount" placeholder="Min ₦2,000" inputmode="numeric">
+<button class="primary" onclick="withdraw()">Request Withdraw</button>
 <p id="wMsg" style="color:#f59e0b;font-size:13px"></p>
-<button onclick="show('home')">⬅ Back</button></div>
+<button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
+
+<div class="bottom-nav" id="bottomNav">
+<div class="nav-item active" onclick="show('home')"><div>🏠</div>Home</div>
+<div class="nav-item" onclick="show('tasks')"><div>📋</div>Tasks</div>
+<div class="nav-item" onclick="show('invite')"><div>👥</div>Invite</div>
+<div class="nav-item" onclick="show('wallet')"><div>💳</div>Wallet</div>
+<div class="nav-item" onclick="show('leader')"><div>🏆</div>More</div>
+</div>
 </div>
 
 <script>
@@ -103,90 +162,57 @@ let ads=parseInt(localStorage.getItem('ads')||'0');
 let today=new Date().toDateString();
 let lastDate=localStorage.getItem('adsDate');
 if(lastDate!==today){ ads=0; localStorage.setItem('ads','0'); localStorage.setItem('adsDate',today); }
-// DAILY CHECK-IN RESET - 24HRS
 let dailyDate=localStorage.getItem('dailyDate');
-// ONE-TIME TASKS - FOREVER, NEVER RESETS
 let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
-
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
-
-// GATE LOGIC - REAL CHECK
 function updateGate(){
   if(hasJoined){ document.getElementById('gate').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); }
 }
 async function verifyJoin(){
-  document.getElementById('gateMsg').innerText='Checking with Telegram... wait small...';
+  document.getElementById('gateMsg').innerText='Checking with Telegram... Please wait...';
   try{
-    const res = await fetch('/api/check-join', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ user_id: userId })
-    });
+    const res = await fetch('/api/check-join', {method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({ user_id: userId })});
     const data = await res.json();
-    if(data.joined){
-      hasJoined=true; localStorage.setItem('hasJoined','1'); updateGate();
-      document.getElementById('gateMsg').innerText='';
-      alert('Verified! Welcome ✅');
-    } else {
-      document.getElementById('gateMsg').innerText='You never join @cashrewards_ng yet. Join first, then press Verify.';
-      alert('You never join @cashrewards_ng yet. Join first!');
-    }
-  } catch(e){
-    document.getElementById('gateMsg').innerText='Network error, try again.';
-    alert('Network error, try again.');
-  }
+    if(data.joined){ hasJoined=true; localStorage.setItem('hasJoined','1'); updateGate(); document.getElementById('gateMsg').innerText=''; alert('Verified! Welcome ✅'); }
+    else { document.getElementById('gateMsg').innerText='You have not joined @cashrewards_ng yet. Join first, then press Verify.'; alert('You have not joined @cashrewards_ng yet. Join first!'); }
+  } catch(e){ document.getElementById('gateMsg').innerText='Network error, try again.'; alert('Network error, try again.'); }
 }
 updateGate(); updateTasksUI();
-
 function updateTasksUI(){
   if(dailyDate===today){ document.getElementById('dailyBtn').outerHTML='<span class="done">Done ✅ Come back tomorrow</span>'; }
   if(doneTasks['buypurchase']){ document.getElementById('buyBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
   if(doneTasks['joingroup']){ document.getElementById('groupBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
 }
-
-function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block';}
+function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); window.scrollTo(0,0);}
 function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
-
-// DAILY CHECK-IN - REPEATS EVERY 24HRS ONLY
 function claimDaily(){
-  if(dailyDate===today) return alert('You don claim daily check-in today. Come back tomorrow.');
+  if(dailyDate===today) return alert('You have already claimed daily check-in today. Come back tomorrow.');
   bal+=20; dailyDate=today; localStorage.setItem('dailyDate',today); save(); updateTasksUI(); alert('You got ₦20 Daily Check-in!');
 }
-// ONE-TIME TASKS - FOREVER + REAL CHECK FOR BUYPURCHASE
 async function claimOnce(id,amount){
-  if(doneTasks[id]) return alert('You don do this task before. E no go repeat forever.');
-  // Real check for buypurchase only
+  if(doneTasks[id]) return alert('You have done this task before. It will not repeat.');
   if(id==='buypurchase'){
     try{
       const res = await fetch('/api/check-join', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user_id: userId })});
       const data = await res.json();
-      if(!data.joined_buy) return alert('You never join @buypurchase yet. Join first, then claim!');
+      if(!data.joined_buy) return alert('You have not joined @buypurchase yet. Join first, then claim!');
     } catch(e){ return alert('Network error, try again.'); }
   }
-  bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done forever!');
+  bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-
-// ===== MONETAG - UNTOUCHED, EXACTLY AS YOUR OLD CODE =====
 function watchAd(){
-  if(ads>=30) return alert('You don reach 30 ads today!');
-  if(typeof show_12413177 === 'undefined') return alert('Ad still loading, try again in 5 secs!');
+  if(ads>=30) return alert('You have reached 30 ads today!');
+  if(typeof show_12413177 === 'undefined') return alert('Ad is still loading, try again in 5 secs!');
   show_12413177({ ymid: String(userId) }).then((result) => {
-    if(result?.reward_event_type === 'valued'){
-      ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!');
-    } else {
-      alert('You close ad early, no reward. Watch am finish!');
-    }
-  }).catch(() => {
-    alert('Ad failed to load. Try again!');
-  });
+    if(result?.reward_event_type === 'valued'){ ads++; bal+=3; save(); alert('Done! +₦3 - You watched the ad!'); }
+    else { alert('You closed the ad early, no reward. Please watch it to the end!'); }
+  }).catch(() => { alert('Ad failed to load. Try again!'); });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
-
-// ===== NEW WITHDRAW =====
 function showWFields(){
   let m=document.getElementById('wMethod').value;
   document.getElementById('bankFields').classList.toggle('hidden', !(m==='opay'||m==='palmpay'||m==='moniepoint'||m==='bank'));
@@ -200,17 +226,17 @@ function withdraw(){
   let amt=parseInt(document.getElementById('wAmount').value||'0');
   let m=document.getElementById('wMethod').value;
   if(bal<2000) return alert('You need ₦2,000. Balance: ₦'+bal);
-  if(amt<2000) return alert('Minimum withdraw na ₦2,000');
-  if(amt>bal) return alert('Your balance no reach that amount.');
-  if(m==='usdt' && !document.getElementById('usdtAddr').value) return alert('Put your USDT wallet address.');
-  if(m==='airtime' && !document.getElementById('airPhone').value) return alert('Put phone number for airtime.');
-  if((m==='opay'||m==='palmpay'||m==='moniepoint'||m==='bank') && (!document.getElementById('accName').value || !document.getElementById('accNum').value)) return alert('Put Account Name + Account Number.');
+  if(amt<2000) return alert('Minimum withdraw is ₦2,000');
+  if(amt>bal) return alert('Your balance is not up to that amount.');
+  if(m==='usdt' && !document.getElementById('usdtAddr').value) return alert('Enter your USDT wallet address.');
+  if(m==='airtime' && !document.getElementById('airPhone').value) return alert('Enter phone number for airtime.');
+  if((m==='opay'||m==='palmpay'||m==='moniepoint'||m==='bank') && (!document.getElementById('accName').value || !document.getElementById('accNum').value)) return alert('Enter Account Name + Account Number.');
   bal-=amt; save();
   let detail='';
   if(m==='usdt') detail=' USDT: '+document.getElementById('usdtAddr').value;
   else if(m==='airtime') detail=' Airtime: '+document.getElementById('airPhone').value;
   else detail=' '+document.getElementById('bankName').value+' - '+document.getElementById('accName').value+' - '+document.getElementById('accNum').value;
-  document.getElementById('wMsg').innerText='✅ Withdraw request sent for ₦'+amt+' via '+m+detail+'. We go pay Friday.';
+  document.getElementById('wMsg').innerText='✅ Withdraw request sent for ₦'+amt+' via '+m+detail+'. We will pay on Friday.';
   alert('Withdraw request sent for ₦'+amt);
 }
 showWFields();

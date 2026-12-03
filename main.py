@@ -1,6 +1,7 @@
 import os, threading
 import asyncio
-from flask import Flask, send_file
+import requests
+from flask import Flask, send_file, request, jsonify
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
 
@@ -12,6 +13,39 @@ app_flask = Flask(__name__)
 @app_flask.route('/')
 def home():
     return send_file('index.html')
+
+# ===== REAL JOIN CHECK =====
+def check_member(channel, user_id):
+    try:
+        url = f"https://api.telegram.org/bot{TOKEN}/getChatMember"
+        r = requests.get(url, params={"chat_id": channel, "user_id": user_id}, timeout=10)
+        data = r.json()
+        if not data.get("ok"):
+            return False
+        status = data["result"]["status"]
+        # creator, administrator, member = don join
+        # left, kicked, restricted = never join
+        return status in ["creator", "administrator", "member"]
+    except Exception as e:
+        print(f"check_member error: {e}")
+        return False
+
+@app_flask.route('/api/check-join', methods=['POST'])
+def check_join():
+    data = request.get_json() or {}
+    user_id = data.get("user_id")
+    if not user_id:
+        return jsonify({"joined": False, "joined_main": False, "joined_buy": False})
+
+    joined_main = check_member("@cashrewards_ng", user_id)
+    joined_buy = check_member("@buypurchase", user_id)
+
+    return jsonify({
+        "joined": joined_main,  # Gate go open if this na True
+        "joined_main": joined_main,
+        "joined_buy": joined_buy
+    })
+# ===== END JOIN CHECK =====
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user

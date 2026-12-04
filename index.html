@@ -2,6 +2,7 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12413177' data-sdk='show_12413177'></script>
+<script src="https://w.tads.me/widget.js"></script>
 <title>Cash Rewards</title>
 <style>
 *{box-sizing:border-box}
@@ -170,7 +171,6 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
-// ===== NEW: SAVE WHO INVITED WHO =====
 let referrerId = null;
 try{
   referrerId = new URLSearchParams(window.location.search).get('startapp') || tg.initDataUnsafe?.start_param || null;
@@ -219,13 +219,54 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-function watchAd(){
-  if(ads>=30) return alert('You have reached 30 ads today!');
+// ===== TADS + MONETAG - TRY TADS FIRST, FALLBACK TO MONETAG =====
+let tadsController = null;
+let tadsFallbackUsed = false;
+function giveAdReward(source){
+  ads++; bal+=3; save();
+  fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
+  alert('Done! +₦3 - You watched the ad! [' + (source||'ad') + ']');
+}
+function showMonetagAd(){
   if(typeof show_12413177 === 'undefined') return alert('Ad is still loading, try again in 5 secs!');
   show_12413177({ ymid: String(userId) }).then((result) => {
-    if(result?.reward_event_type === 'valued'){ ads++; bal+=3; save(); fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})}); alert('Done! +₦3 - You watched the ad!'); }
+    if(result?.reward_event_type === 'valued'){ giveAdReward('Monetag'); }
     else { alert('You closed the ad early, no reward. Please watch it to the end!'); }
   }).catch(() => { alert('Ad failed to load. Try again!'); });
+}
+function getTadsController(){
+  if(tadsController) return tadsController;
+  if(!window.tads) return null;
+  tadsController = window.tads.init({
+    widgetId: 13682,
+    type: 'fullscreen',
+    debug: false,
+    onShowReward: (adId) => { console.log('TAds watched:', adId); giveAdReward('TAds'); },
+    onAdsNotFound: () => {
+      console.log('No TAds found, falling back to Monetag');
+      if(!tadsFallbackUsed){ tadsFallbackUsed = true; showMonetagAd(); }
+    }
+  });
+  return tadsController;
+}
+function watchAd(){
+  if(ads>=30) return alert('You have reached 30 ads today!');
+  tadsFallbackUsed = false;
+  // Try TAds first if loaded
+  if(window.tads){
+    try{
+      const ctrl = getTadsController();
+      if(ctrl){
+        ctrl.showAd().catch((err) => {
+          console.log('TAds showAd failed, fallback to Monetag:', err);
+          if(!tadsFallbackUsed){ tadsFallbackUsed = true; showMonetagAd(); }
+        });
+        return;
+      }
+    }catch(e){ console.log('TAds error, fallback:', e); }
+  }
+  // Fallback: Monetag directly
+  showMonetagAd();
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
 let verifiedInvites = 0;
@@ -236,7 +277,6 @@ async function refreshInvites(){
     const data = await res.json();
     const referrals = data.referrals || [];
     verifiedInvites = referrals.filter(r => r.ads_watched >= 5).length;
-    // ===== AUTO-PAY ₦100 PER NEWLY QUALIFIED REFERRAL (once each) =====
     let newlyPaid = 0;
     referrals.forEach(r => {
       if(r.ads_watched >= 5 && !paidReferralIds.includes(String(r.telegram_id))){

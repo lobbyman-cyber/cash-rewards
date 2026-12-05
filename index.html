@@ -80,7 +80,7 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div class="card full" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span></div>
 <div class="card" onclick="show('tasks')"><div class="icon">✅</div><b>Daily Tasks</b><span>Up to ₦120</span></div>
 <div class="card" onclick="show('invite')"><div class="icon">👥</div><b>Invite Friends</b><span>₦1,000 Bonus</span></div>
-<div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Earners</span></div>
+<div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Ad Watchers</span></div>
 <div class="card" onclick="show('wallet')"><div class="icon">💳</div><b>Wallet</b><span>Withdraw Cash</span></div>
 </div>
 </div>
@@ -113,7 +113,8 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 </div>
 </div>
 <div id="leader" style="display:none" class="section">
-<div class="white-box"><h3>🏆 Top Inviters</h3><div id="board">Invite to climb!</div>
+<div class="white-box"><h3>🏆 Top Ad Watchers</h3><p style="font-size:13px;color:#6b7280">Most ads watched - Updates with each ad</p><div id="board">Loading...</div>
+<button class="primary" onclick="refreshLeaderboard()">🔄 Refresh Leaderboard</button>
 <button class="secondary" onclick="show('home')">⬅ Back</button></div></div>
 <div id="wallet" style="display:none" class="section">
 <div class="white-box"><h3>Wallet / Withdraw</h3><p style="font-size:13px;color:#6b7280">Min Withdraw: ₦2,000 - Friday Only</p>
@@ -171,24 +172,19 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
-// ===== FIXED REFERRAL CAPTURE =====
-// Old code did split('_')[0] which turned "startapp_7917979745" into "startapp" -> empty.
-// New code: check all 3 places Telegram puts it, take the LAST number group.
 let referrerId = null;
 try{
   let raw = tg.initDataUnsafe?.start_param
     || new URLSearchParams(window.location.search).get('tgWebAppStartParam')
     || new URLSearchParams(window.location.search).get('startapp')
     || null;
-  console.log('RAW referrer from Telegram:', raw);
   if(raw){
     let m = String(raw).match(/(\d{5,})/);
     if(m) referrerId = m[1];
   }
   if(referrerId === String(userId)) referrerId = null;
-  console.log('CLEAN referrer sending to server:', referrerId);
   fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:referrerId})});
-}catch(e){ console.log('register error', e); }
+}catch(e){}
 let paidReferralIds = JSON.parse(localStorage.getItem('paidReferralIds')||'[]');
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
@@ -210,7 +206,7 @@ function updateTasksUI(){
   if(doneTasks['buypurchase']){ document.getElementById('buyBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
   if(doneTasks['joingroup']){ document.getElementById('groupBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
 }
-function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); if(id==='invite') refreshInvites(); window.scrollTo(0,0);}
+function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); if(id==='invite') refreshInvites(); if(id==='leader') refreshLeaderboard(); window.scrollTo(0,0);}
 function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
 function claimDaily(){
   if(dailyDate===today) return alert('You have already claimed daily check-in today. Come back tomorrow.');
@@ -311,6 +307,23 @@ async function refreshInvites(){
     }
     document.getElementById('invMsg').innerText = 'Updated! You have ' + verifiedInvites + ' / 10 qualified invites.';
   } catch(e){ document.getElementById('invMsg').innerText = 'Could not load invites. Check connection and try again.'; }
+}
+async function refreshLeaderboard(){
+  const board = document.getElementById('board');
+  if(!board) return;
+  board.innerHTML = 'Loading...';
+  try{
+    const res = await fetch('/api/leaderboard');
+    const data = await res.json();
+    const list = data.leaderboard || [];
+    if(list.length === 0){ board.innerHTML = '<p style="color:#6b7280;font-size:13px">No one has watched ads yet. Be the first!</p>'; return; }
+    board.innerHTML = list.map(u => {
+      let medal = u.rank === 1 ? '🥇' : u.rank === 2 ? '🥈' : u.rank === 3 ? '🥉' : '#' + u.rank;
+      let isMe = String(u.telegram_id) === String(userId);
+      let style = isMe ? 'background:#ecfdf5;border:1px solid #0d9488;' : 'background:#f9fafb;border:1px solid #e5e7eb;';
+      return `<div style="${style}border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;font-weight:800;min-width:38px">${medal}</span><div><b>${u.name || 'User'} ${isMe ? '(You)' : ''}</b><div style="font-size:12px;color:#6b7280">ID: ${u.telegram_id}</div></div></div><div style="text-align:right"><b style="font-size:16px">${u.ads_watched} ads</b><div style="font-size:12px;color:#6b7280">₦${u.ads_watched * 3}</div></div></div>`;
+    }).join('');
+  } catch(e){ board.innerHTML = '<p>Could not load leaderboard. Try again.</p>'; }
 }
 function claimInviteBonus(){
   if(inviteBonusClaimed) return alert('You have already claimed the ₦1,000 bonus.');

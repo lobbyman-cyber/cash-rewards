@@ -171,15 +171,24 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
+// ===== FIXED REFERRAL CAPTURE =====
+// Old code did split('_')[0] which turned "startapp_7917979745" into "startapp" -> empty.
+// New code: check all 3 places Telegram puts it, take the LAST number group.
 let referrerId = null;
 try{
-  referrerId = new URLSearchParams(window.location.search).get('startapp') || tg.initDataUnsafe?.start_param || null;
-  if(referrerId && String(referrerId).includes('_')) referrerId = referrerId.split('_')[0];
-  if(referrerId) referrerId = String(referrerId).replace(/[^0-9]/g,'');
+  let raw = tg.initDataUnsafe?.start_param
+    || new URLSearchParams(window.location.search).get('tgWebAppStartParam')
+    || new URLSearchParams(window.location.search).get('startapp')
+    || null;
+  console.log('RAW referrer from Telegram:', raw);
+  if(raw){
+    let m = String(raw).match(/(\d{5,})/);
+    if(m) referrerId = m[1];
+  }
   if(referrerId === String(userId)) referrerId = null;
-  if(referrerId) fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:referrerId})});
-  else fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:null})});
-}catch(e){}
+  console.log('CLEAN referrer sending to server:', referrerId);
+  fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:referrerId})});
+}catch(e){ console.log('register error', e); }
 let paidReferralIds = JSON.parse(localStorage.getItem('paidReferralIds')||'[]');
 document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
@@ -219,7 +228,6 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-// ===== TADS + MONETAG - TRY TADS FIRST, FALLBACK TO MONETAG =====
 let tadsController = null;
 let tadsFallbackUsed = false;
 function giveAdReward(source){
@@ -252,7 +260,6 @@ function getTadsController(){
 function watchAd(){
   if(ads>=30) return alert('You have reached 30 ads today!');
   tadsFallbackUsed = false;
-  // Try TAds first if loaded
   if(window.tads){
     try{
       const ctrl = getTadsController();
@@ -265,7 +272,6 @@ function watchAd(){
       }
     }catch(e){ console.log('TAds error, fallback:', e); }
   }
-  // Fallback: Monetag directly
   showMonetagAd();
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}

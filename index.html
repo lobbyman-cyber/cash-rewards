@@ -3,34 +3,45 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
 <script type="text/javascript">
-    window.adexiumState = { shown: false, startedAt: 0, watching: false };
+    window.adexiumWatching = false;
+    window.adexiumCachedAd = null;
+    window.adexiumLoading = false;
     document.addEventListener('DOMContentLoaded', () => {
         window.adexiumWidget = new AdexiumWidget({
             wid: '5d33d4b0-4d15-4b73-832b-876798393c28',
-            adFormat: 'interstitial',
-            onAdView: () => {
-                window.adexiumState.shown = true;
-                window.adexiumState.startedAt = Date.now();
-                console.log('Adexium: ad viewed');
-            },
-            onAdClose: () => {
-                let watched = Date.now() - window.adexiumState.startedAt;
-                if(window.adexiumState.shown && window.adexiumState.watching && watched >= 8000){
-                    window.adexiumState.watching = false;
-                    giveAdReward('Adexium');
-                } else if(window.adexiumState.watching){
-                    window.adexiumState.watching = false;
-                    alert('You closed the ad too early, no reward. Watch it to the end!');
-                }
-                window.adexiumState.shown = false;
-            },
-            onAdError: () => {
-                window.adexiumState.watching = false;
-                window.adexiumState.shown = false;
-                alert('Ad failed to load. No reward. Check network and try again.');
+            adFormat: 'interstitial'
+        });
+        // Ad arrived - cache it for fast show
+        window.adexiumWidget.on('adReceived', (ads) => {
+            window.adexiumCachedAd = ads;
+            window.adexiumLoading = false;
+            // If user is waiting for ad, show it now
+            if(window.adexiumWatching){
+                window.adexiumWidget.displayAd(ads);
+                window.adexiumCachedAd = null;
+                // Reward ONLY after real ad shows - 10 secs after display
+                setTimeout(() => {
+                    if(window.adexiumWatching){
+                        window.adexiumWatching = false;
+                        giveAdReward('Adexium');
+                        // Pre-load next ad for speed
+                        setTimeout(()=>{ try{ window.adexiumWidget.requestRewardedAd('interstitial'); }catch(e){} }, 1000);
+                    }
+                }, 10000);
             }
         });
-        window.adexiumWidget.autoMode();
+        // No ad / network failed = NO reward
+        window.adexiumWidget.on('noAdFound', () => {
+            window.adexiumLoading = false;
+            if(window.adexiumWatching){
+                window.adexiumWatching = false;
+                alert('No ad available right now. Check network and try again. No reward given.');
+                let btn = document.getElementById('watchAdBtn');
+                if(btn) btn.innerHTML = '▶️ Watch Ad - Earn ₦3';
+            }
+        });
+        // Pre-load first ad when app opens so Watch Ad is fast
+        setTimeout(()=>{ try{ window.adexiumWidget.requestRewardedAd('interstitial'); window.adexiumLoading = true; }catch(e){} }, 2000);
     });
 </script>
 <title>Cash Rewards</title>
@@ -107,7 +118,7 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div id="home" class="section">
 <h3>Ways to Earn</h3>
 <div class="grid">
-<div class="card full" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span></div>
+<div class="card full" id="watchAdBtn" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span></div>
 <div class="card" onclick="show('tasks')"><div class="icon">✅</div><b>Daily Tasks</b><span>Up to ₦120</span></div>
 <div class="card" onclick="show('invite')"><div class="icon">👥</div><b>Invite Friends</b><span>₦1,000 Bonus</span></div>
 <div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Ad Watchers</span></div>
@@ -254,29 +265,50 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-// Adexium Only - FIXED: No setTimeout reward
+// Adexium Only - FIXED with real API
 function giveAdReward(source){
   ads++; bal+=3; save();
   fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
+  let btn = document.getElementById('watchAdBtn');
+  if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
   alert('Done! +₦3 - You watched the ad! [' + (source||'ad') + ']');
 }
 function watchAd(){
   if(ads>=30) return alert('You have reached 30 ads today!');
-  if(window.adexiumState && window.adexiumState.watching) return alert('Ad is already playing, please wait...');
-  window.adexiumState.shown = false;
-  window.adexiumState.startedAt = Date.now();
-  window.adexiumState.watching = true;
+  if(window.adexiumWatching) return alert('Ad is already loading/playing, please wait...');
+  if(!window.adexiumWidget) return alert('Ad is still loading, try again in 5 secs!');
+  window.adexiumWatching = true;
+  let btn = document.getElementById('watchAdBtn');
+  if(btn) btn.innerHTML = '<div class="icon">⏳</div><b>Loading Ad...</b><span>Please wait, fetching ad...</span>';
+  // If we already pre-loaded an ad, show it instantly
+  if(window.adexiumCachedAd){
+    let cached = window.adexiumCachedAd;
+    window.adexiumCachedAd = null;
+    window.adexiumWidget.displayAd(cached);
+    setTimeout(() => {
+      if(window.adexiumWatching){
+        window.adexiumWatching = false;
+        giveAdReward('Adexium');
+        setTimeout(()=>{ try{ window.adexiumWidget.requestRewardedAd('interstitial'); }catch(e){} }, 1000);
+      }
+    }, 10000);
+    return;
+  }
+  // Otherwise request new one
   try{
-    if(window.adexiumWidget && window.adexiumWidget.show){
-      window.adexiumWidget.show();
-    } else {
-      window.adexiumState.watching = false;
-      return alert('Ad is still loading, try again in 5 secs!');
-    }
+    window.adexiumWidget.requestRewardedAd('interstitial');
   }catch(e){
-    window.adexiumState.watching = false;
+    window.adexiumWatching = false;
+    if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
     return alert('Ad failed to load. Try again!');
   }
+  // 15 sec timeout if network is slow / no ad
+  setTimeout(() => {
+    if(window.adexiumWatching && !window.adexiumCachedAd){
+      // Still waiting after 15s - let noAdFound handle it, but reset button if stuck
+      // Don't cancel here, Adexium may still respond
+    }
+  }, 15000);
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
 let verifiedInvites = 0;

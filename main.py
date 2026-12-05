@@ -100,6 +100,24 @@ def my_invites():
             referrals.append({"telegram_id": uid, "name": u.get("name", "User"), "ads_watched": int(u.get("ads", 0))})
     return jsonify({"referrals": referrals})
 
+# ===== NEW: LEADERBOARD - MOST ADS WATCHED =====
+@app_flask.route('/api/leaderboard', methods=['GET'])
+def leaderboard():
+    db = load_db()
+    users = []
+    for uid, u in db["users"].items():
+        users.append({
+            "telegram_id": uid,
+            "name": u.get("name", "User"),
+            "ads_watched": int(u.get("ads", 0))
+        })
+    # Sort: highest ads first
+    users = sorted(users, key=lambda x: x["ads_watched"], reverse=True)[:20]
+    for i, u in enumerate(users):
+        u["rank"] = i + 1
+    return jsonify({"leaderboard": users})
+# ===== END LEADERBOARD =====
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     referrer = None

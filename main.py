@@ -1,4 +1,4 @@
-import os, threading, asyncio, json, urllib.request, urllib.parse
+import os, threading, asyncio, json, urllib.request, urllib.parse, re
 from flask import Flask, send_file, request, jsonify
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -20,13 +20,30 @@ def save_db(db):
     with open(DB_FILE, "w") as f:
         json.dump(db, f)
 
+def clean_referrer(referrer):
+    # Telegram sends "app", "startapp_123", "start_123" etc - we only want digits
+    if not referrer:
+        return None
+    r = str(referrer).strip()
+    # Ignore the fake "app" value
+    if r.lower() in ["app", "startapp", "start", ""]:
+        return None
+    # Extract digits: "startapp_7917979745" -> "7917979745"
+    m = re.search(r"(\d{5,})", r)
+    return m.group(1) if m else None
+
 def get_user(db, user_id, name="User", referrer=None):
     uid = str(user_id)
+    clean_ref = clean_referrer(referrer)
     if uid not in db["users"]:
-        db["users"][uid] = {"name": name, "referrer": str(referrer) if referrer and str(referrer) != uid else None, "ads": 0, "bonus_paid_for": []}
+        db["users"][uid] = {"name": name, "referrer": clean_ref if clean_ref and clean_ref != uid else None, "ads": 0, "bonus_paid_for": []}
     else:
         if name and name != "User":
             db["users"][uid]["name"] = name
+        # FIX: If old referrer was wrong ("app" / None), update it now
+        old_ref = db["users"][uid].get("referrer")
+        if (not old_ref or old_ref == "app") and clean_ref and clean_ref != uid:
+            db["users"][uid]["referrer"] = clean_ref
     return db["users"][uid]
 
 @app_flask.route('/')
@@ -53,7 +70,6 @@ def check_join():
         return jsonify({"joined": False, "joined_main": False, "joined_buy": False})
     return jsonify({"joined": check_member("@cashrewards_ng", user_id), "joined_main": check_member("@cashrewards_ng", user_id), "joined_buy": check_member("@buypurchase", user_id)})
 
-# ===== 1. SAVE WHO INVITED WHO =====
 @app_flask.route('/api/register', methods=['POST'])
 def register():
     data = request.get_json() or {}
@@ -66,7 +82,6 @@ def register():
     save_db(db)
     return jsonify({"ok": True})
 
-# ===== 2. COUNT ADS ON SERVER =====
 @app_flask.route('/api/ad-watched', methods=['POST'])
 def ad_watched():
     data = request.get_json() or {}
@@ -78,7 +93,6 @@ def ad_watched():
     save_db(db)
     return jsonify({"ok": True, "ads": u["ads"]})
 
-# ===== 3+4. RETURN REFERRALS + QUALIFICATION =====
 @app_flask.route('/api/my-invites', methods=['POST'])
 def my_invites():
     data = request.get_json() or {}
@@ -92,14 +106,14 @@ def my_invites():
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    # This captures ?startapp=12345 or ?start=12345
     referrer = None
     if context.args:
-        referrer = context.args[0]
-        # Save immediately when they press Start
-        db = load_db()
-        get_user(db, user.id, user.first_name, referrer)
-        save_db(db)
+        # Don't save "app" - it's not a user ID
+        referrer = clean_referrer(context.args[0])
+        if referrer:
+            db = load_db()
+            get_user(db, user.id, user.first_name, referrer)
+            save_db(db)
     kb = [[InlineKeyboardButton("💰 Open Cash Rewards App", web_app=WebAppInfo(url=WEBAPP_URL))]]
     await update.message.reply_text(f"💰 Welcome to Cash Rewards, {user.first_name}!\n\n▶️ Watch Ads - ₦3 per ad\n👥 Invite 10 Friends = ₦1,000\n🏆 Leaderboard\n💸 Withdraw from ₦2,000 - Friday\n\nPress button below 👇", reply_markup=InlineKeyboardMarkup(kb))
 

@@ -118,8 +118,14 @@ def run_bot():
         app.add_handler(CommandHandler("start", start))
         print("Bot running...")
         await app.initialize()
+        # ===== CONFLICT FIX - THIS WAS MISSING IN YOUR CODE =====
+        try:
+            await app.bot.delete_webhook(drop_pending_updates=True)
+        except Exception as e:
+            print(f"delete_webhook: {e}")
         await app.start()
-        await app.updater.start_polling()
+        await app.updater.start_polling(drop_pending_updates=True)
+        # ===== END CONFLICT FIX =====
         await asyncio.Event().wait()
     asyncio.run(_run())
 

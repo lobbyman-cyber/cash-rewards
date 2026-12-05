@@ -3,8 +3,33 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
 <script type="text/javascript">
+    window.adexiumState = { shown: false, startedAt: 0, watching: false };
     document.addEventListener('DOMContentLoaded', () => {
-        window.adexiumWidget = new AdexiumWidget({wid: '5d33d4b0-4d15-4b73-832b-876798393c28', adFormat: 'interstitial'});
+        window.adexiumWidget = new AdexiumWidget({
+            wid: '5d33d4b0-4d15-4b73-832b-876798393c28',
+            adFormat: 'interstitial',
+            onAdView: () => {
+                window.adexiumState.shown = true;
+                window.adexiumState.startedAt = Date.now();
+                console.log('Adexium: ad viewed');
+            },
+            onAdClose: () => {
+                let watched = Date.now() - window.adexiumState.startedAt;
+                if(window.adexiumState.shown && window.adexiumState.watching && watched >= 8000){
+                    window.adexiumState.watching = false;
+                    giveAdReward('Adexium');
+                } else if(window.adexiumState.watching){
+                    window.adexiumState.watching = false;
+                    alert('You closed the ad too early, no reward. Watch it to the end!');
+                }
+                window.adexiumState.shown = false;
+            },
+            onAdError: () => {
+                window.adexiumState.watching = false;
+                window.adexiumState.shown = false;
+                alert('Ad failed to load. No reward. Check network and try again.');
+            }
+        });
         window.adexiumWidget.autoMode();
     });
 </script>
@@ -229,7 +254,7 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-// Adexium Only - Monetag and TAds removed
+// Adexium Only - FIXED: No setTimeout reward
 function giveAdReward(source){
   ads++; bal+=3; save();
   fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
@@ -237,16 +262,21 @@ function giveAdReward(source){
 }
 function watchAd(){
   if(ads>=30) return alert('You have reached 30 ads today!');
+  if(window.adexiumState && window.adexiumState.watching) return alert('Ad is already playing, please wait...');
+  window.adexiumState.shown = false;
+  window.adexiumState.startedAt = Date.now();
+  window.adexiumState.watching = true;
   try{
     if(window.adexiumWidget && window.adexiumWidget.show){
       window.adexiumWidget.show();
-    } else if(window.AdexiumWidget){
-      let w = new AdexiumWidget({wid: '5d33d4b0-4d15-4b73-832b-876798393c28', adFormat: 'interstitial'});
-      if(w.show) w.show();
+    } else {
+      window.adexiumState.watching = false;
+      return alert('Ad is still loading, try again in 5 secs!');
     }
-  }catch(e){ console.log('Adexium show error', e); }
-  alert('Ad loading... Watch it to earn ₦3');
-  setTimeout(() => { giveAdReward('Adexium'); }, 8000);
+  }catch(e){
+    window.adexiumState.watching = false;
+    return alert('Ad failed to load. Try again!');
+  }
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
 let verifiedInvites = 0;

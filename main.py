@@ -21,14 +21,11 @@ def save_db(db):
         json.dump(db, f)
 
 def clean_referrer(referrer):
-    # Telegram sends "app", "startapp_123", "start_123" etc - we only want digits
     if not referrer:
         return None
     r = str(referrer).strip()
-    # Ignore the fake "app" value
     if r.lower() in ["app", "startapp", "start", ""]:
         return None
-    # Extract digits: "startapp_7917979745" -> "7917979745"
     m = re.search(r"(\d{5,})", r)
     return m.group(1) if m else None
 
@@ -40,7 +37,6 @@ def get_user(db, user_id, name="User", referrer=None):
     else:
         if name and name != "User":
             db["users"][uid]["name"] = name
-        # FIX: If old referrer was wrong ("app" / None), update it now
         old_ref = db["users"][uid].get("referrer")
         if (not old_ref or old_ref == "app") and clean_ref and clean_ref != uid:
             db["users"][uid]["referrer"] = clean_ref
@@ -108,7 +104,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     referrer = None
     if context.args:
-        # Don't save "app" - it's not a user ID
         referrer = clean_referrer(context.args[0])
         if referrer:
             db = load_db()

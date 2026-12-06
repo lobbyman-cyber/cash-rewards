@@ -10,7 +10,6 @@
             wid: '5d33d4b0-4d15-4b73-832b-876798393c28',
             adFormat: 'interstitial'
         });
-        // Ad arrived - show it, start 15s timer (Adexium says "Closing in 15 seconds")
         window.adexiumWidget.on('adReceived', (ads) => {
             window.adexiumAdShowing = true;
             window.adexiumWidget.displayAd(ads);
@@ -22,14 +21,25 @@
                 }
             }, 15000);
         });
-        // No ad - ONLY if no ad is currently showing
         window.adexiumWidget.on('noAdFound', () => {
-            if(window.adexiumAdShowing) return; // Ignore false noAdFound while ad is playing
+            if(window.adexiumAdShowing) return;
             if(window.adexiumWatching){
-                window.adexiumWatching = false;
-                let btn = document.getElementById('watchAdBtn');
-                if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
-                alert('No ad available right now. Try again in 1 min.');
+                // Retry once with normal interstitial - it has much more fill
+                // Don't give up immediately like before
+                setTimeout(() => {
+                    if(window.adexiumWatching && !window.adexiumAdShowing){
+                        try{ window.adexiumWidget.requestAd('interstitial'); }catch(e){}
+                        // If still nothing after 2nd try, then tell user
+                        setTimeout(() => {
+                            if(window.adexiumWatching && !window.adexiumAdShowing){
+                                window.adexiumWatching = false;
+                                let btn = document.getElementById('watchAdBtn');
+                                if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
+                                alert('No ad right now, try again in 30 secs. Ad network is busy.');
+                            }
+                        }, 5000);
+                    }
+                }, 2000);
             }
         });
     });
@@ -255,7 +265,7 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-// Adexium Only - FIXED: single request, no pre-load
+// Adexium - normal interstitial (high fill, repeats) NOT rewarded
 function giveAdReward(source){
   ads++; bal+=3; save();
   fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
@@ -272,7 +282,7 @@ function watchAd(){
   let btn = document.getElementById('watchAdBtn');
   if(btn) btn.innerHTML = '<div class="icon">⏳</div><b>Loading Ad...</b><span>Please wait...</span>';
   try{
-    window.adexiumWidget.requestRewardedAd('interstitial');
+    window.adexiumWidget.requestAd('interstitial');
   }catch(e){
     window.adexiumWatching = false;
     if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';

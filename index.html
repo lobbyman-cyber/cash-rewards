@@ -2,6 +2,7 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script type="text/javascript">
     window.adexiumWatching = false;
     window.adexiumAdShowing = false;
@@ -24,12 +25,9 @@
         window.adexiumWidget.on('noAdFound', () => {
             if(window.adexiumAdShowing) return;
             if(window.adexiumWatching){
-                // Retry once with normal interstitial - it has much more fill
-                // Don't give up immediately like before
                 setTimeout(() => {
                     if(window.adexiumWatching && !window.adexiumAdShowing){
                         try{ window.adexiumWidget.requestAd('interstitial'); }catch(e){}
-                        // If still nothing after 2nd try, then tell user
                         setTimeout(() => {
                             if(window.adexiumWatching && !window.adexiumAdShowing){
                                 window.adexiumWatching = false;
@@ -42,6 +40,10 @@
                 }, 2000);
             }
         });
+        // AdsGram init
+        try{
+          window.adsgramController = window.Adsgram ? window.Adsgram.init({ blockId: "int-64175" }) : null;
+        }catch(e){ window.adsgramController = null; }
     });
 </script>
 <title>Cash Rewards</title>
@@ -54,7 +56,8 @@ body{background:#f2f4f7;color:#111827;font-family:-apple-system,BlinkMacSystemFo
 .avatar{width:38px;height:38px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:18px}
 .balance-card{background:linear-gradient(135deg,#0d9488,#14b8a6);color:white;margin:16px;border-radius:20px;padding:20px;box-shadow:0 10px 20px rgba(13,148,136,.25)}
 .balance-card small{opacity:.9;font-size:13px}
-.balance-card .amount{font-size:36px;font-weight:800;margin:4px 0 14px}
+.balance-card .amount{font-size:36px;font-weight:800;margin:4px 0 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.currency-btn{background:rgba(255,255,255,.25);color:white;border:1px solid rgba(255,255,255,.5);padding:6px 10px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer}
 .balance-row{display:flex;gap:10px}
 .balance-row button{flex:1;border:none;padding:12px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer}
 .btn-white{background:white;color:#0f766e}
@@ -71,6 +74,7 @@ body{background:#f2f4f7;color:#111827;font-family:-apple-system,BlinkMacSystemFo
 .card b{font-size:14px;display:block}
 .card span{font-size:12px;color:#6b7280}
 .card.full{grid-column:span 2;background:#ecfdf5;border:1px solid #a7f3d0}
+.card.full.adsgram{background:#eff6ff;border:1px solid #bfdbfe}
 .white-box{background:white;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 button.primary{background:#0d9488;color:white;border:none;padding:14px;width:100%;border-radius:12px;font-size:16px;font-weight:700;margin:8px 0;cursor:pointer}
 button.secondary{background:#e5e7eb;color:#111827;border:none;padding:12px;width:100%;border-radius:12px;font-weight:600;margin:6px 0;cursor:pointer}
@@ -104,7 +108,7 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div class="top"><div><h2>Cash Rewards</h2><span>Welcome back 👋</span></div><div class="avatar">👤</div></div>
 <div class="balance-card">
 <small>Total Balance</small>
-<div class="amount">₦<span id="bal">0</span></div>
+<div class="amount"><span id="balSymbol">₦</span><span id="bal">0</span> <button class="currency-btn" id="currencyBtn" onclick="toggleCurrency()">₦ NGN ▼</button></div>
 <div class="balance-row">
 <button class="btn-white" onclick="show('wallet')">💸 Withdraw</button>
 <button class="btn-dark" onclick="show('invite')">👥 Invite & Earn</button>
@@ -118,7 +122,8 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <div id="home" class="section">
 <h3>Ways to Earn</h3>
 <div class="grid">
-<div class="card full" id="watchAdBtn" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span></div>
+<div class="card full" id="watchAdBtn" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span></div>
+<div class="card full adsgram" id="watchAdGramBtn" onclick="watchAdsGram()"><div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span></div>
 <div class="card" onclick="show('tasks')"><div class="icon">✅</div><b>Daily Tasks</b><span>Up to ₦120</span></div>
 <div class="card" onclick="show('invite')"><div class="icon">👥</div><b>Invite Friends</b><span>₦1,000 Bonus</span></div>
 <div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Ad Watchers</span></div>
@@ -213,6 +218,17 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
+// Currency switch - balance stored in NGN, display converted
+let currencyList=[{code:'NGN',symbol:'₦',rate:1},{code:'USD',symbol:'$',rate:1500},{code:'EUR',symbol:'€',rate:1650},{code:'GBP',symbol:'£',rate:1900}];
+let currencyIndex=parseInt(localStorage.getItem('currencyIndex')||'0')||0;
+function updateBalanceDisplay(){
+  let c=currencyList[currencyIndex];
+  document.getElementById('balSymbol').innerText=c.symbol;
+  let val=currencyIndex===0 ? bal : (bal/c.rate).toFixed(2);
+  document.getElementById('bal').innerText=val;
+  document.getElementById('currencyBtn').innerText=c.symbol+' '+c.code+' ▼';
+}
+function toggleCurrency(){ currencyIndex=(currencyIndex+1)%currencyList.length; localStorage.setItem('currencyIndex',currencyIndex); updateBalanceDisplay(); }
 let referrerId = null;
 try{
   let raw = tg.initDataUnsafe?.start_param
@@ -227,7 +243,7 @@ try{
   fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId, name:userName, referrer:referrerId})});
 }catch(e){}
 let paidReferralIds = JSON.parse(localStorage.getItem('paidReferralIds')||'[]');
-document.getElementById('bal').innerText=bal; document.getElementById('ads').innerText=ads;
+updateBalanceDisplay(); document.getElementById('ads').innerText=ads;
 document.getElementById('link').innerText='https://t.me/CashRewards_NG_Bot/app?startapp='+userId;
 function updateGate(){
   if(hasJoined){ document.getElementById('gate').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); }
@@ -248,7 +264,7 @@ function updateTasksUI(){
   if(doneTasks['joingroup']){ document.getElementById('groupBtnWrap').innerHTML='<span class="done">Done ✅</span>'; }
 }
 function show(id){['home','tasks','invite','leader','wallet'].forEach(x=>document.getElementById(x).style.display='none'); document.getElementById(id).style.display='block'; document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active')); if(id==='invite') refreshInvites(); if(id==='leader') refreshLeaderboard(); window.scrollTo(0,0);}
-function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);document.getElementById('bal').innerText=bal;document.getElementById('ads').innerText=ads;}
+function save(){localStorage.setItem('bal',bal);localStorage.setItem('ads',ads);localStorage.setItem('adsDate',today);updateBalanceDisplay();document.getElementById('ads').innerText=ads;}
 function claimDaily(){
   if(dailyDate===today) return alert('You have already claimed daily check-in today. Come back tomorrow.');
   bal+=20; dailyDate=today; localStorage.setItem('dailyDate',today); save(); updateTasksUI(); alert('You got ₦20 Daily Check-in!');
@@ -265,12 +281,13 @@ async function claimOnce(id,amount){
   bal+=amount; doneTasks[id]=true; localStorage.setItem('doneTasks',JSON.stringify(doneTasks)); save(); updateTasksUI(); alert('You got ₦'+amount+' - Task done!');
 }
 function claim(a){ alert('Use the new Claim buttons for tasks.'); }
-// Adexium - normal interstitial (high fill, repeats) NOT rewarded
 function giveAdReward(source){
   ads++; bal+=3; save();
   fetch('/api/ad-watched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
   let btn = document.getElementById('watchAdBtn');
-  if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
+  if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span>';
+  let btn2 = document.getElementById('watchAdGramBtn');
+  if(btn2) btn2.innerHTML = '<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>';
   alert('Done! +₦3 - You watched the ad! [' + (source||'ad') + ']');
 }
 function watchAd(){
@@ -281,13 +298,31 @@ function watchAd(){
   window.adexiumAdShowing = false;
   let btn = document.getElementById('watchAdBtn');
   if(btn) btn.innerHTML = '<div class="icon">⏳</div><b>Loading Ad...</b><span>Please wait...</span>';
-  try{
-    window.adexiumWidget.requestAd('interstitial');
-  }catch(e){
+  try{ window.adexiumWidget.requestAd('interstitial'); }catch(e){
     window.adexiumWatching = false;
-    if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Watch short ads and earn instantly</span>';
-    return alert('Ad failed to load. Try again!');
+    if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span>';
+    return alert('Ad failed to load. Try AdsGram button below!');
   }
+}
+let adsgramWatching=false;
+function watchAdsGram(){
+  if(ads>=30) return alert('You have reached 30 ads today!');
+  if(adsgramWatching) return alert('AdsGram ad is already loading, please wait...');
+  if(!window.adsgramController) return alert('AdsGram is still loading, try again in 5 secs!');
+  adsgramWatching=true;
+  let btn=document.getElementById('watchAdGramBtn');
+  if(btn) btn.innerHTML='<div class="icon">⏳</div><b>Loading AdsGram...</b><span>Please wait...</span>';
+  window.adsgramController.show().then((result)=>{
+    adsgramWatching=false;
+    if(result.done){ giveAdReward('AdsGram'); }
+    else if(result.state==='skipped'){ if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; alert('You skipped the ad. Watch full ad to earn ₦3.'); }
+    else if(result.state==='error' || result.description==='no_ad_found'){ if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; alert('No AdsGram ad right now, try again in 30 secs.'); }
+    else { if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; }
+  }).catch((e)=>{
+    adsgramWatching=false;
+    if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>';
+    alert('AdsGram ad failed. Try again!');
+  });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
 let verifiedInvites = 0;

@@ -40,7 +40,7 @@
                 }, 2000);
             }
         });
-        // AdsGram init
+        // AdsGram init - UPDATED
         try{
           window.adsgramController = window.Adsgram ? window.Adsgram.init({ blockId: "int-64175" }) : null;
         }catch(e){ window.adsgramController = null; }
@@ -218,7 +218,6 @@ let doneTasks=JSON.parse(localStorage.getItem('doneTasks')||'{}');
 let hasJoined=localStorage.getItem('hasJoined')==='1';
 let tg=window.Telegram.WebApp; tg.ready(); tg.expand(); let userId=tg.initDataUnsafe?.user?.id||12345;
 let userName=tg.initDataUnsafe?.user?.first_name || 'User';
-// Currency switch - balance stored in NGN, display converted
 let currencyList=[{code:'NGN',symbol:'₦',rate:1},{code:'USD',symbol:'$',rate:1500},{code:'EUR',symbol:'€',rate:1650},{code:'GBP',symbol:'£',rate:1900}];
 let currencyIndex=parseInt(localStorage.getItem('currencyIndex')||'0')||0;
 function updateBalanceDisplay(){

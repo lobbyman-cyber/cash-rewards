@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src="https://ad.gigapub.tech/script?id=9558"></script>
 <script type="text/javascript">
     window.adexiumWatching = false;
     window.adexiumAdShowing = false;
@@ -40,10 +40,6 @@
                 }, 2000);
             }
         });
-        // AdsGram init - UPDATED
-        try{
-          window.adsgramController = window.Adsgram ? window.Adsgram.init({ blockId: "int-64175" }) : null;
-        }catch(e){ window.adsgramController = null; }
     });
 </script>
 <title>Cash Rewards</title>
@@ -123,7 +119,7 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <h3>Ways to Earn</h3>
 <div class="grid">
 <div class="card full" id="watchAdBtn" onclick="watchAd()"><div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span></div>
-<div class="card full adsgram" id="watchAdGramBtn" onclick="watchAdsGram()"><div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span></div>
+<div class="card full adsgram" id="watchAdGramBtn" onclick="watchGiga()"><div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>GigaPub - If first ad has no ad, try this one</span></div>
 <div class="card" onclick="show('tasks')"><div class="icon">✅</div><b>Daily Tasks</b><span>Up to ₦120</span></div>
 <div class="card" onclick="show('invite')"><div class="icon">👥</div><b>Invite Friends</b><span>₦1,000 Bonus</span></div>
 <div class="card" onclick="show('leader')"><div class="icon">🏆</div><b>Leaderboard</b><span>Top Ad Watchers</span></div>
@@ -178,7 +174,8 @@ label{display:block;text-align:left;font-size:13px;font-weight:600;color:#374151
 <select id="bankName">
 <option>OPay</option><option>PalmPay</option><option>Moniepoint</option>
 <option>Access Bank</option><option>GTBank</option><option>FirstBank</option>
-<option>UBA</option><option>Zenith Bank</option><option>Kuda MFB</option>
+<option>UBA</option><option>Zenith Bank</option>
+<option>Kuda MFB</option>
 <option>Union Bank</option><option>Fidelity Bank</option>
 <option>Stanbic IBTC</option>
 <option>Ecobank</option><option>Other Bank</option>
@@ -286,7 +283,7 @@ function giveAdReward(source){
   let btn = document.getElementById('watchAdBtn');
   if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span>';
   let btn2 = document.getElementById('watchAdGramBtn');
-  if(btn2) btn2.innerHTML = '<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>';
+  if(btn2) btn2.innerHTML = '<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>GigaPub - If first ad has no ad, try this one</span>';
   alert('Done! +₦3 - You watched the ad! [' + (source||'ad') + ']');
 }
 function watchAd(){
@@ -300,27 +297,26 @@ function watchAd(){
   try{ window.adexiumWidget.requestAd('interstitial'); }catch(e){
     window.adexiumWatching = false;
     if(btn) btn.innerHTML = '<div class="icon">▶️</div><b>Watch Ad - Earn ₦3</b><span>Adexium - Watch short ads and earn instantly</span>';
-    return alert('Ad failed to load. Try AdsGram button below!');
+    return alert('Ad failed to load. Try GigaPub button below!');
   }
 }
-let adsgramWatching=false;
-function watchAdsGram(){
+let gigaWatching=false;
+function watchGiga(){
   if(ads>=30) return alert('You have reached 30 ads today!');
-  if(adsgramWatching) return alert('AdsGram ad is already loading, please wait...');
-  if(!window.adsgramController) return alert('AdsGram is still loading, try again in 5 secs!');
-  adsgramWatching=true;
+  if(gigaWatching) return alert('GigaPub ad is already loading, please wait...');
+  if(typeof window.showGiga !== 'function') return alert('GigaPub is still loading, try again in 5 secs!');
+  gigaWatching=true;
   let btn=document.getElementById('watchAdGramBtn');
-  if(btn) btn.innerHTML='<div class="icon">⏳</div><b>Loading AdsGram...</b><span>Please wait...</span>';
-  window.adsgramController.show().then((result)=>{
-    adsgramWatching=false;
-    if(result.done){ giveAdReward('AdsGram'); }
-    else if(result.state==='skipped'){ if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; alert('You skipped the ad. Watch full ad to earn ₦3.'); }
-    else if(result.state==='error' || result.description==='no_ad_found'){ if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; alert('No AdsGram ad right now, try again in 30 secs.'); }
-    else { if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>'; }
-  }).catch((e)=>{
-    adsgramWatching=false;
-    if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>';
-    alert('AdsGram ad failed. Try again!');
+  if(btn) btn.innerHTML='<div class="icon">⏳</div><b>Loading GigaPub...</b><span>Please wait...</span>';
+  window.showGiga()
+  .then(()=>{
+    gigaWatching=false;
+    giveAdReward('GigaPub');
+  })
+  .catch((e)=>{
+    gigaWatching=false;
+    if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>GigaPub - If first ad has no ad, try this one</span>';
+    alert('No GigaPub ad right now, try again in 30 secs.');
   });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}

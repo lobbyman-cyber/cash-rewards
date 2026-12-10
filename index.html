@@ -302,11 +302,14 @@ let gramWatching=false;
 function watchGram(){
   if(ads>=30) return alert('You have reached 30 ads today!');
   if(gramWatching) return alert('AdsGram ad is already loading, please wait...');
-  if(typeof window.AdController === 'undefined') return alert('AdsGram is still loading, try again in 5 secs!');
+  let AC = window.AdController || window.Adsgram || (typeof AdController !== 'undefined' ? AdController : null);
+  if(!AC || !AC.show){
+    return alert('AdsGram not ready yet. Close app and open again, then try.');
+  }
   gramWatching=true;
   let btn=document.getElementById('watchAdGramBtn');
   if(btn) btn.innerHTML='<div class="icon">⏳</div><b>Loading AdsGram...</b><span>Please wait...</span>';
-  window.AdController.show({ blockId: 'int-64637' }).then((result) => {
+  AC.show({ blockId: 'int-64637' }).then((result) => {
     gramWatching=false;
     if(result.done){
       giveAdReward('AdsGram');
@@ -317,7 +320,7 @@ function watchGram(){
   }).catch((e) => {
     gramWatching=false;
     if(btn) btn.innerHTML='<div class="icon">🎬</div><b>Watch Ad 2 - Earn ₦3</b><span>AdsGram - If first ad has no ad, try this one</span>';
-    alert('No AdsGram ad right now, try again in 30 secs.');
+    alert('No AdsGram ad right now, try again in 30 secs. Error: ' + (e && e.message ? e.message : e));
   });
 }
 function copyLink(){navigator.clipboard.writeText(document.getElementById('link').innerText);alert('Link copied!');}
